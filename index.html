@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Profit ledger</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4F7942">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ledger">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF6EC;
+    --paper-2:#F3EDDD;
+    --ink:#2B2620;
+    --ink-soft:#6B6252;
+    --ink-faint:#A69D89;
+    --rule:#DCD1B4;
+    --rule-strong:#C9BC98;
+    --sage:#4F7942;
+    --sage-deep:#33502B;
+    --sage-bg:#E4EBDD;
+    --rust:#B14A3D;
+    --rust-bg:#F3E1DC;
+    --gold:#C0862B;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    padding:32px 20px 80px;
+  }
+  .wrap{max-width:840px;margin:0 auto;}
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:32px;
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+  }
+  .sub{color:var(--ink-soft);font-size:14px;margin:0 0 28px;}
+  .panel{
+    background:var(--paper-2);
+    border:1px solid var(--rule-strong);
+    border-radius:10px;
+    padding:18px 20px;
+    margin-bottom:20px;
+  }
+  .panel-title{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--ink-faint);
+    margin:0 0 12px;
+  }
+  .inputs-row{display:flex;gap:16px;flex-wrap:wrap;}
+  .field{flex:1;min-width:130px;}
+  .field label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:5px;}
+  .field input{
+    width:100%;
+    font-family:'JetBrains Mono',monospace;
+    font-size:15px;
+    padding:8px 10px;
+    background:var(--paper);
+    border:1px solid var(--rule-strong);
+    border-radius:6px;
+    color:var(--ink);
+  }
+  .field input:focus{outline:none;border-color:var(--sage);}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px;}
+  .stat{
+    background:var(--paper-2);
+    border:1px solid var(--rule);
+    border-radius:10px;
+    padding:14px 16px;
+  }
+  .stat .label{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-faint);margin-bottom:6px;}
+  .stat .value{font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:600;}
+  .stat.ahead .value{color:var(--sage-deep);}
+  .stat.behind .value{color:var(--rust);}
+  table{width:100%;border-collapse:collapse;}
+  thead th{
+    text-align:left;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    color:var(--ink-faint);
+    font-weight:500;
+    padding:0 10px 8px;
+    border-bottom:1.5px solid var(--rule-strong);
+    position:sticky;top:0;background:var(--paper);
+  }
+  tbody tr{border-bottom:1px solid var(--rule);}
+  tbody tr.done{background:var(--sage-bg);}
+  tbody td{padding:9px 10px;font-size:13.5px;vertical-align:middle;}
+  .num{font-family:'JetBrains Mono',monospace;text-align:right;}
+  .week-label{font-family:'Fraunces',serif;font-weight:500;font-size:14px;}
+  .tick{
+    width:22px;height:22px;border:1.5px solid var(--rule-strong);
+    border-radius:5px;background:var(--paper);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;color:var(--sage-deep);user-select:none;
+  }
+  tr.done .tick{background:var(--sage);border-color:var(--sage-deep);color:#fff;}
+  .actual-input{
+    width:100px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    padding:5px 8px;
+    background:var(--paper);
+    border:1px solid var(--rule);
+    border-radius:5px;
+    text-align:right;
+    color:var(--ink);
+  }
+  .actual-input:focus{outline:none;border-color:var(--sage);}
+  .delta-pos{color:var(--sage-deep);}
+  .delta-neg{color:var(--rust);}
+  .delta-zero{color:var(--ink-faint);}
+  .milestone{font-size:12px;color:var(--gold);font-weight:600;text-align:right;}
+  .table-wrap{
+    background:var(--paper-2);
+    border:1px solid var(--rule-strong);
+    border-radius:10px;
+    padding:6px 12px 4px;
+    max-height:520px;
+    overflow-y:auto;
+  }
+  .save-note{font-size:12px;color:var(--ink-faint);margin-top:14px;text-align:center;}
+  .reset-btn{
+    font-family:'Inter',sans-serif;
+    font-size:12px;
+    color:var(--rust);
+    background:none;
+    border:1px solid var(--rust-bg);
+    padding:5px 12px;
+    border-radius:6px;
+    cursor:pointer;
+    float:right;
+  }
+  .reset-btn:hover{background:var(--rust-bg);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Profit ledger</h1>
+  <p class="sub">Set your plan, then tick off each week and log what you actually made.</p>
+
+  <div class="panel">
+    <p class="panel-title">Plan</p>
+    <div class="inputs-row">
+      <div class="field">
+        <label for="start">Start amount (₹)</label>
+        <input type="number" id="start" value="100000" step="1000">
+      </div>
+      <div class="field">
+        <label for="rate">Target growth / week (%)</label>
+        <input type="number" id="rate" value="5" step="0.1">
+      </div>
+      <div class="field">
+        <label for="target">Target amount (₹)</label>
+        <input type="number" id="target" value="10000000" step="10000">
+      </div>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36px;"></th>
+          <th>Week</th>
+          <th class="num">Planned profit</th>
+          <th class="num">Actual profit (₹)</th>
+          <th class="num">Actual balance</th>
+          <th class="num">vs plan</th>
+          <th class="num">Milestone</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <button class="reset-btn" id="resetBtn">Clear all entries</button>
+  <p class="save-note" id="saveNote">Loading your saved entries…</p>
+</div>
+
+<script>
+var STORAGE_KEY = 'profit-ledger-v1';
+var milestones = [200000,300000,500000,1000000,2000000,2500000,5000000,7500000,10000000,20000000,50000000,100000000,200000000,500000000];
+var entries = {};
+var saveTimer = null;
+
+function fmtINR(n){
+  var sign = n < 0 ? '-' : '';
+  return sign + '\u20b9' + Math.round(Math.abs(n)).toLocaleString('en-IN');
+}
+function fmtShort(n){
+  var sign = n < 0 ? '-' : '';
+  var abs = Math.abs(n);
+  if(abs>=10000000) return sign + '\u20b9' + (abs/10000000).toFixed(2) + 'Cr';
+  if(abs>=100000) return sign + '\u20b9' + (abs/100000).toFixed(2) + 'L';
+  return fmtINR(n);
+}
+
+function planWeeks(start, rate, target){
+  var weeks = [];
+  var bal = start;
+  var w = 0;
+  while(bal < target && w < 1000){
+    w++;
+    var opening = bal;
+    var profit = opening * rate;
+    bal = opening + profit;
+    weeks.push({week:w, opening:opening, plannedProfit:profit, plannedClosing:bal});
+  }
+  return weeks;
+}
+
+function render(){
+  var start = parseFloat(document.getElementById('start').value) || 0;
+  var rate = (parseFloat(document.getElementById('rate').value) || 0) / 100;
+  var target = parseFloat(document.getElementById('target').value) || 0;
+
+  var weeks = planWeeks(start, rate, target);
+
+  var actualBal = start;
+  var realBal = start;
+  var mIdx = milestones.filter(function(m){return m<=start;}).length;
+  var completedCount = 0;
+  var totalActualProfit = 0;
+  var rowsHtml = '';
+  var targetHitWeek = null;
+
+  for(var i=0;i<weeks.length;i++){
+    var wk = weeks[i];
+    var e = entries[wk.week] || {done:false, actual:null};
+    var actualProfit;
+    if(e.done && e.actual !== null && e.actual !== undefined && e.actual !== ''){
+      actualProfit = parseFloat(e.actual) || 0;
+      totalActualProfit += actualProfit;
+      completedCount++;
+      realBal += actualProfit;
+      if(targetHitWeek === null && realBal >= target && target > 0){
+        targetHitWeek = wk.week;
+      }
+    } else {
+      actualProfit = wk.plannedProfit;
+    }
+    actualBal += actualProfit;
+
+    var milestoneLabel = '';
+    while(mIdx < milestones.length && actualBal >= milestones[mIdx]){
+      milestoneLabel = fmtShort(milestones[mIdx]);
+      mIdx++;
+    }
+
+    var deltaClass = 'delta-zero';
+    var deltaText = '—';
+    if(e.done){
+      var delta = actualProfit - wk.plannedProfit;
+      deltaClass = delta > 0 ? 'delta-pos' : (delta < 0 ? 'delta-neg' : 'delta-zero');
+      deltaText = (delta >= 0 ? '+' : '') + fmtINR(delta);
+    }
+
+    rowsHtml += '<tr class="' + (e.done ? 'done' : '') + '" data-week="' + wk.week + '">' +
+      '<td><div class="tick" data-action="tick" data-week="' + wk.week + '">' + (e.done ? '\u2713' : '') + '</div></td>' +
+      '<td class="week-label">W' + wk.week + '</td>' +
+      '<td class="num">' + fmtINR(wk.plannedProfit) + '</td>' +
+      '<td class="num"><input class="actual-input" type="number" data-action="actual" data-week="' + wk.week + '" placeholder="' + Math.round(wk.plannedProfit) + '" value="' + (e.actual !== null && e.actual !== undefined ? e.actual : '') + '"></td>' +
+      '<td class="num">' + fmtINR(actualBal) + '</td>' +
+      '<td class="num ' + deltaClass + '">' + deltaText + '</td>' +
+      '<td class="milestone">' + milestoneLabel + '</td>' +
+      '</tr>';
+  }
+  document.getElementById('tbody').innerHTML = rowsHtml;
+
+  var targetReached = realBal >= target;
+  var projectedTotalWeeks = weeks.length;
+  if(targetReached){
+    projectedTotalWeeks = completedCount;
+  } else if(completedCount > 0 && realBal > start){
+    var avgWeeklyRate = Math.pow(realBal / start, 1 / completedCount) - 1;
+    if(avgWeeklyRate > 0){
+      var remaining = Math.ceil(Math.log(target / realBal) / Math.log(1 + avgWeeklyRate));
+      projectedTotalWeeks = completedCount + Math.max(remaining, 1);
+    }
+  }
+
+  var pctToTarget = target > start ? Math.max(0, ((realBal - start) / (target - start)) * 100) : 0;
+  var expectedByNow = completedCount > 0 && weeks[completedCount-1] ? weeks[completedCount-1].plannedClosing : start;
+  var aheadBehind = realBal - expectedByNow;
+  var statusClass = completedCount === 0 ? '' : (aheadBehind >= 0 ? 'ahead' : 'behind');
+
+  var stats = [
+    ['Weeks logged', completedCount + ' / ' + projectedTotalWeeks + (targetReached ? ' 🎉' : ''), targetReached ? 'ahead' : ''],
+    ['Actual balance', fmtShort(realBal), ''],
+    ['Actual profit so far', fmtShort(totalActualProfit), ''],
+    ['Progress to target', pctToTarget.toFixed(1) + '%', ''],
+    ['Vs plan', (aheadBehind >= 0 ? '+' : '') + fmtShort(aheadBehind), statusClass]
+  ];
+  document.getElementById('stats').innerHTML = stats.map(function(s){
+    return '<div class="stat ' + s[2] + '"><div class="label">' + s[0] + '</div><div class="value">' + s[1] + '</div></div>';
+  }).join('');
+
+  attachRowHandlers();
+}
+
+function attachRowHandlers(){
+  document.querySelectorAll('[data-action="tick"]').forEach(function(el){
+    el.onclick = function(){
+      var wk = this.getAttribute('data-week');
+      var e = entries[wk] || {done:false, actual:null};
+      e.done = !e.done;
+      entries[wk] = e;
+      scheduleSave();
+      render();
+    };
+  });
+  document.querySelectorAll('[data-action="actual"]').forEach(function(el){
+    el.onchange = function(){
+      var wk = this.getAttribute('data-week');
+      var e = entries[wk] || {done:false, actual:null};
+      e.actual = this.value;
+      if(this.value !== '') e.done = true;
+      entries[wk] = e;
+      scheduleSave();
+      render();
+    };
+  });
+}
+
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  var note = document.getElementById('saveNote');
+  note.textContent = 'Saving…';
+  saveTimer = setTimeout(function(){
+    saveState();
+  }, 400);
+}
+
+async function saveState(){
+  var note = document.getElementById('saveNote');
+  try{
+    var payload = {
+      start: document.getElementById('start').value,
+      rate: document.getElementById('rate').value,
+      target: document.getElementById('target').value,
+      entries: entries
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    note.textContent = 'Saved just now';
+  }catch(err){
+    note.textContent = 'Could not save — try again';
+  }
+}
+
+async function loadState(){
+  var note = document.getElementById('saveNote');
+  try{
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      var payload = JSON.parse(raw);
+      if(payload.start) document.getElementById('start').value = payload.start;
+      if(payload.rate) document.getElementById('rate').value = payload.rate;
+      if(payload.target) document.getElementById('target').value = payload.target;
+      entries = payload.entries || {};
+      note.textContent = 'Saved entries loaded';
+    } else {
+      note.textContent = 'Starting fresh — nothing saved yet';
+    }
+  }catch(err){
+    note.textContent = 'Starting fresh — nothing saved yet';
+  }
+  render();
+}
+
+document.getElementById('start').addEventListener('change', function(){ scheduleSave(); render(); });
+document.getElementById('rate').addEventListener('change', function(){ scheduleSave(); render(); });
+document.getElementById('target').addEventListener('change', function(){ scheduleSave(); render(); });
+
+document.getElementById('resetBtn').addEventListener('click', async function(){
+  if(!confirm('Clear all ticks and logged profit? This cannot be undone.')) return;
+  entries = {};
+  await saveState();
+  render();
+});
+
+loadState();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
